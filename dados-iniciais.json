@@ -1,0 +1,475 @@
+{
+ "projetos": {
+  "mauv": {
+   "id": "mauv",
+   "nome": "Lançamento MAUV",
+   "desc": "Do branding ao dia do lançamento da marca.",
+   "cor": "#c99a94",
+   "inicio": "2026-12-01",
+   "prazo": "2027-02-26",
+   "status": "ativo",
+   "ordem": 1,
+   "colunas": [
+    {
+     "id": "afazer",
+     "nome": "A fazer"
+    },
+    {
+     "id": "andamento",
+     "nome": "Em andamento"
+    },
+    {
+     "id": "revisao",
+     "nome": "Em revisão"
+    },
+    {
+     "id": "feito",
+     "nome": "Feito",
+     "feito": true
+    }
+   ],
+   "etiquetas": [
+    {
+     "id": "marca",
+     "nome": "Marca",
+     "cor": "#c99a94"
+    },
+    {
+     "id": "site",
+     "nome": "Site",
+     "cor": "#a59bb3"
+    },
+    {
+     "id": "conteudo",
+     "nome": "Conteúdo",
+     "cor": "#9aa58e"
+    },
+    {
+     "id": "pre",
+     "nome": "Pré-lançamento",
+     "cor": "#cdb79a"
+    },
+    {
+     "id": "lanc",
+     "nome": "Lançamento",
+     "cor": "#c4917a"
+    }
+   ]
+  }
+ },
+ "metas": {
+  "m1": {
+   "id": "m1",
+   "projeto": "mauv",
+   "titulo": "Identidade visual finalizada",
+   "desc": "Logo, paleta, tipografia e manual de marca aprovados.",
+   "prazo": "2026-12-19",
+   "concluida": false
+  },
+  "m2": {
+   "id": "m2",
+   "projeto": "mauv",
+   "titulo": "Site no ar (versão beta)",
+   "desc": "Home, serviços, portfólio e contato publicados no domínio oficial.",
+   "prazo": "2027-01-22",
+   "concluida": false
+  },
+  "m3": {
+   "id": "m3",
+   "projeto": "mauv",
+   "titulo": "Calendário de conteúdo pronto",
+   "desc": "30 posts produzidos e agendados para as 4 semanas antes do lançamento.",
+   "prazo": "2027-01-29",
+   "concluida": false
+  },
+  "m4": {
+   "id": "m4",
+   "projeto": "mauv",
+   "titulo": "Lista de espera com 500 inscritos",
+   "desc": "500 pessoas cadastradas na lista de espera antes do lançamento.",
+   "prazo": "2027-02-15",
+   "concluida": false
+  },
+  "m5": {
+   "id": "m5",
+   "projeto": "mauv",
+   "titulo": "Lançamento oficial da MAUV",
+   "desc": "Site, redes e campanha no ar no mesmo dia, com evento de lançamento.",
+   "prazo": "2027-02-26",
+   "concluida": false
+  }
+ },
+ "marcos": {
+  "k1": {
+   "id": "k1",
+   "projeto": "mauv",
+   "titulo": "Kickoff do projeto",
+   "data": "2026-12-01",
+   "desc": "",
+   "feito": true
+  },
+  "k2": {
+   "id": "k2",
+   "projeto": "mauv",
+   "titulo": "Apresentação da identidade visual",
+   "data": "2026-12-18",
+   "desc": "",
+   "feito": false
+  },
+  "k3": {
+   "id": "k3",
+   "projeto": "mauv",
+   "titulo": "Site beta publicado",
+   "data": "2027-01-22",
+   "desc": "",
+   "feito": false
+  },
+  "k4": {
+   "id": "k4",
+   "projeto": "mauv",
+   "titulo": "Abertura da lista de espera",
+   "data": "2027-02-01",
+   "desc": "",
+   "feito": false
+  },
+  "k5": {
+   "id": "k5",
+   "projeto": "mauv",
+   "titulo": "Dia do lançamento",
+   "data": "2027-02-26",
+   "desc": "",
+   "feito": false
+  }
+ },
+ "tarefas": {
+  "t01": {
+   "id": "t01",
+   "titulo": "Definir conceito e palavras-chave da marca",
+   "desc": "",
+   "coluna": "feito",
+   "dia": "2026-12-01",
+   "fase": "marca",
+   "meta": "m1",
+   "prioridade": "alta",
+   "checklist": [
+    {
+     "t": "Moodboard",
+     "ok": true
+    },
+    {
+     "t": "3 palavras da marca",
+     "ok": true
+    }
+   ],
+   "criada": "2026-12-04",
+   "ordem": 1,
+   "projeto": "mauv"
+  },
+  "t02": {
+   "id": "t02",
+   "titulo": "Escolher paleta de cores",
+   "desc": "",
+   "coluna": "feito",
+   "dia": "2026-12-02",
+   "fase": "marca",
+   "meta": "m1",
+   "prioridade": "media",
+   "checklist": [],
+   "criada": "2026-12-04",
+   "ordem": 2,
+   "projeto": "mauv"
+  },
+  "t03": {
+   "id": "t03",
+   "titulo": "Refinar logotipo (3 versões)",
+   "desc": "",
+   "coluna": "andamento",
+   "dia": "2026-12-04",
+   "fase": "marca",
+   "meta": "m1",
+   "prioridade": "alta",
+   "checklist": [
+    {
+     "t": "Versão horizontal",
+     "ok": true
+    },
+    {
+     "t": "Versão símbolo",
+     "ok": false
+    },
+    {
+     "t": "Versão monocromática",
+     "ok": false
+    }
+   ],
+   "criada": "2026-12-04",
+   "ordem": 1,
+   "projeto": "mauv"
+  },
+  "t04": {
+   "id": "t04",
+   "titulo": "Definir tipografia da marca",
+   "desc": "",
+   "coluna": "revisao",
+   "dia": "2026-12-04",
+   "fase": "marca",
+   "meta": "m1",
+   "prioridade": "media",
+   "checklist": [],
+   "criada": "2026-12-04",
+   "ordem": 1,
+   "projeto": "mauv"
+  },
+  "t05": {
+   "id": "t05",
+   "titulo": "Montar manual de marca",
+   "desc": "",
+   "coluna": "afazer",
+   "dia": "2026-12-10",
+   "fase": "marca",
+   "meta": "m1",
+   "prioridade": "alta",
+   "checklist": [
+    {
+     "t": "Uso do logo",
+     "ok": false
+    },
+    {
+     "t": "Cores e tipografia",
+     "ok": false
+    },
+    {
+     "t": "Tom de voz",
+     "ok": false
+    }
+   ],
+   "criada": "2026-12-04",
+   "ordem": 1,
+   "projeto": "mauv"
+  },
+  "t06": {
+   "id": "t06",
+   "titulo": "Aprovar identidade final",
+   "desc": "",
+   "coluna": "afazer",
+   "dia": "2026-12-18",
+   "fase": "marca",
+   "meta": "m1",
+   "prioridade": "alta",
+   "checklist": [],
+   "criada": "2026-12-04",
+   "ordem": 2,
+   "projeto": "mauv"
+  },
+  "t07": {
+   "id": "t07",
+   "titulo": "Registrar domínio e e-mails da MAUV",
+   "desc": "",
+   "coluna": "andamento",
+   "dia": "2026-12-05",
+   "fase": "site",
+   "meta": "m2",
+   "prioridade": "alta",
+   "checklist": [],
+   "criada": "2026-12-04",
+   "ordem": 2,
+   "projeto": "mauv"
+  },
+  "t08": {
+   "id": "t08",
+   "titulo": "Wireframe da home e páginas internas",
+   "desc": "",
+   "coluna": "afazer",
+   "dia": "2026-12-08",
+   "fase": "site",
+   "meta": "m2",
+   "prioridade": "media",
+   "checklist": [],
+   "criada": "2026-12-04",
+   "ordem": 3,
+   "projeto": "mauv"
+  },
+  "t09": {
+   "id": "t09",
+   "titulo": "Escrever textos do site",
+   "desc": "",
+   "coluna": "afazer",
+   "dia": "2026-12-14",
+   "fase": "site",
+   "meta": "m2",
+   "prioridade": "media",
+   "checklist": [
+    {
+     "t": "Home",
+     "ok": false
+    },
+    {
+     "t": "Serviços",
+     "ok": false
+    },
+    {
+     "t": "Sobre",
+     "ok": false
+    }
+   ],
+   "criada": "2026-12-04",
+   "ordem": 4,
+   "projeto": "mauv"
+  },
+  "t10": {
+   "id": "t10",
+   "titulo": "Selecionar projetos para o portfólio",
+   "desc": "",
+   "coluna": "afazer",
+   "dia": "2026-12-11",
+   "fase": "site",
+   "meta": "m2",
+   "prioridade": "media",
+   "checklist": [],
+   "criada": "2026-12-04",
+   "ordem": 5,
+   "projeto": "mauv"
+  },
+  "t11": {
+   "id": "t11",
+   "titulo": "Desenvolver e publicar site beta",
+   "desc": "",
+   "coluna": "afazer",
+   "dia": "",
+   "fase": "site",
+   "meta": "m2",
+   "prioridade": "alta",
+   "checklist": [],
+   "criada": "2026-12-04",
+   "ordem": 6,
+   "projeto": "mauv"
+  },
+  "t12": {
+   "id": "t12",
+   "titulo": "Criar perfis no Instagram, LinkedIn e Behance",
+   "desc": "",
+   "coluna": "andamento",
+   "dia": "2026-12-04",
+   "fase": "conteudo",
+   "meta": "m3",
+   "prioridade": "alta",
+   "checklist": [
+    {
+     "t": "Instagram",
+     "ok": true
+    },
+    {
+     "t": "LinkedIn",
+     "ok": false
+    },
+    {
+     "t": "Behance",
+     "ok": false
+    }
+   ],
+   "criada": "2026-12-04",
+   "ordem": 3,
+   "projeto": "mauv"
+  },
+  "t13": {
+   "id": "t13",
+   "titulo": "Definir pilares de conteúdo",
+   "desc": "",
+   "coluna": "afazer",
+   "dia": "2026-12-07",
+   "fase": "conteudo",
+   "meta": "m3",
+   "prioridade": "media",
+   "checklist": [],
+   "criada": "2026-12-04",
+   "ordem": 7,
+   "projeto": "mauv"
+  },
+  "t14": {
+   "id": "t14",
+   "titulo": "Templates de posts no padrão da marca",
+   "desc": "",
+   "coluna": "afazer",
+   "dia": "2026-12-15",
+   "fase": "conteudo",
+   "meta": "m3",
+   "prioridade": "media",
+   "checklist": [],
+   "criada": "2026-12-04",
+   "ordem": 8,
+   "projeto": "mauv"
+  },
+  "t15": {
+   "id": "t15",
+   "titulo": "Produzir primeiro lote de 10 posts",
+   "desc": "",
+   "coluna": "afazer",
+   "dia": "",
+   "fase": "conteudo",
+   "meta": "m3",
+   "prioridade": "media",
+   "checklist": [],
+   "criada": "2026-12-04",
+   "ordem": 9,
+   "projeto": "mauv"
+  },
+  "t16": {
+   "id": "t16",
+   "titulo": "Página da lista de espera",
+   "desc": "",
+   "coluna": "afazer",
+   "dia": "",
+   "fase": "pre",
+   "meta": "m4",
+   "prioridade": "alta",
+   "checklist": [],
+   "criada": "2026-12-04",
+   "ordem": 10,
+   "projeto": "mauv"
+  },
+  "t21": {
+   "id": "t21",
+   "titulo": "Revisar plano da semana",
+   "desc": "",
+   "coluna": "afazer",
+   "dia": "2026-12-07",
+   "fase": "pre",
+   "meta": "",
+   "prioridade": "baixa",
+   "checklist": [],
+   "criada": "2026-12-04",
+   "ordem": 11,
+   "projeto": "mauv"
+  }
+ },
+ "ideias": {
+  "i1": {
+   "id": "i1",
+   "texto": "Campanha de teaser: revelar a marca aos poucos nas 3 semanas antes do lançamento.",
+   "projeto": "mauv",
+   "criada": "2026-12-04T01:00:00Z",
+   "fixada": true
+  },
+  "i2": {
+   "id": "i2",
+   "texto": "Parcerias com criadores de tech e design para divulgar o lançamento.",
+   "projeto": "mauv",
+   "criada": "2026-12-04T01:01:00Z",
+   "fixada": false
+  },
+  "i3": {
+   "id": "i3",
+   "texto": "Vídeo manifesto contando o porquê da MAUV.",
+   "projeto": "mauv",
+   "criada": "2026-12-04T01:02:00Z",
+   "fixada": false
+  },
+  "i4": {
+   "id": "i4",
+   "texto": "Evento online de lançamento, com bate-papo ao vivo.",
+   "projeto": "mauv",
+   "criada": "2026-12-04T01:03:00Z",
+   "fixada": false
+  }
+ }
+}
