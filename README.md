@@ -6,11 +6,16 @@ Espaço de gestão de projetos da MAUV Tech & Design: vários projetos, visão g
 
 ## Onde ficam os dados
 
-Os dados ficam salvos no navegador (localStorage). Na primeira visita, o app carrega o plano inicial do lançamento a partir de `dados-iniciais.json`. Para levar seus dados para outro aparelho ou guardar uma cópia, use **Baixar backup** e **Restaurar backup** na barra lateral.
+Você entra com e-mail e senha (a mesma conta MAUV usada na MAUV Academy). Os dados ficam salvos na sua conta, no Supabase (tabela `mauv_workspace`, uma linha por pessoa, protegida por RLS), e aparecem iguais em qualquer aparelho.
+
+- Cada alteração é salva sozinha em menos de um segundo. Ao fechar ou trocar de aba, o que faltar é enviado na hora.
+- Sem internet, tudo continua salvo no aparelho e vai para a conta assim que a conexão voltar.
+- Ao voltar para a aba, o app busca o que foi alterado em outros aparelhos.
+- **Baixar backup** e **Restaurar backup**, na barra lateral, geram e leem uma cópia em JSON.
+
+Na primeira vez que alguém entra, a conta começa com o plano de `dados-iniciais.json`.
 
 ## Rodar localmente
-
-Abra uma pasta com um servidor estático qualquer, por exemplo:
 
 ```
 npx http-server .

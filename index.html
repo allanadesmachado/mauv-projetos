@@ -199,6 +199,14 @@ aside{background:var(--side);border-right:1px solid var(--line);padding:22px 14p
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;display:none;gap:14px;align-items:center;z-index:30;max-width:92vw}
 .toast.on{display:flex}
 .toast button{background:none;border:0;color:var(--blush);font-weight:600}
+body.auth .app{display:none}
+#login{display:none}body.auth #login{display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px}
+.lg{width:min(420px,100%);background:var(--card);border:1px solid var(--line);border-radius:20px;padding:32px}
+.lg .f input{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:11px 12px;font-size:16px;width:100%}
+.acct{padding:4px 10px 8px;font-size:13px;display:flex;flex-direction:column;gap:2px}
+.acct .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.syncst{font-size:12px;color:var(--mute)}.syncst.ok{color:#7f9471}.syncst.off{color:var(--late)}
+@media (max-width:820px){.acct{flex:none;max-width:230px;justify-content:center}}
 @media (max-width:1100px){.g2{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.week{grid-template-columns:minmax(0,1fr)}.day{min-height:0}}
 @media (max-width:820px){.app{grid-template-columns:minmax(0,1fr)}
  aside{position:static;height:auto;padding:14px;border-right:0;border-bottom:1px solid var(--line)}
@@ -215,8 +223,10 @@ aside{background:var(--side);border-right:1px solid var(--line);padding:22px 14p
   <aside><div class="brand">MAUV<small>Tech &amp; Design · projetos</small></div><nav class="nav" id="nav"></nav></aside>
   <div class="main"><div class="note" id="status" hidden></div><div id="page"><div class="empty">Carregando…</div></div></div>
 </div>
+<div id="login"></div>
 <div class="ov" id="ov"><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast"><span id="tmsg"></span><button id="tact" hidden>Desfazer</button></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 {
 const DEF_COLS=[{id:"afazer",nome:"A fazer"},{id:"andamento",nome:"Em andamento"},{id:"revisao",nome:"Em revisão"},{id:"feito",nome:"Feito",feito:true}];
@@ -245,7 +255,7 @@ const monday=s=>{const d=parse(s);d.setDate(d.getDate()-(d.getDay()+6)%7);return
 const VIEWS=["geral","ideias","resumo","quadro","calendario","metas"],PV=["resumo","quadro","calendario","metas"];
 const clone=o=>JSON.parse(JSON.stringify(o));
 
-let S={projetos:{},metas:{},marcos:{},tarefas:{},ideias:{}},db=null,local=false;
+let S={projetos:{},metas:{},marcos:{},tarefas:{},ideias:{}};
 let cur=ls("mauv-cur")||"",view="geral",tag="",q="",calMode="mes",calRef=null,dragId=null,ideaF="";
 const P=()=>S.projetos[cur];
 const projs=()=>Object.values(S.projetos).sort((a,b)=>(a.ordem||0)-(b.ordem||0)||String(a.nome).localeCompare(b.nome));
@@ -267,10 +277,42 @@ function stats(pid){const ts=tasksOf(pid),td=hoje(),d=ts.filter(isDone).length;
   today:ts.filter(t=>t.dia===td&&!isDone(t)).length,next:marcosOf(pid).find(m=>!m.feito)}}
 
 /* ---------- armazenamento ---------- */
-const queue={};
-function saveLocal(){ls("mauv-pm2",JSON.stringify(S))}
-function put(path,data){if(local)return saveLocal();queue[path]=(queue[path]||Promise.resolve()).then(()=>db.doc(path).set(data)).catch(e=>toast("Não foi possível salvar: "+(e&&e.message||"erro")))}
-function del(path){if(local)return saveLocal();queue[path]=(queue[path]||Promise.resolve()).then(()=>db.doc(path).delete()).catch(e=>toast("Não foi possível apagar: "+(e&&e.message||"erro")))}
+/* Nuvem: Supabase. Cada pessoa tem uma linha em mauv_workspace com todos os dados. */
+const SB_URL="https://udaeznhayvavpljhhfyw.supabase.co",SB_KEY="sb_publishable_FAcP57MeMF2BTUkkjGd4Uw_MqFfr9JV";
+let sb=null,sess=null,dirty=false,ver=0,syncing=false,again=false,syncT=0,lastRemote="",syncState="";
+const norm=d=>({projetos:{},metas:{},marcos:{},tarefas:{},ideias:{},...(d&&typeof d==="object"?d:{})});
+const uidK=k=>k+":"+(sess?sess.user.id:"anon");
+function saveLocal(){ver++;dirty=true;ls(uidK("mauv-cache"),JSON.stringify(S));ls(uidK("mauv-dirty"),"1");setSync("pend");clearTimeout(syncT);syncT=setTimeout(()=>sync(),600)}
+function put(){saveLocal()}
+function del(){saveLocal()}
+function setSync(st){syncState=st;const el=$("#sync");if(!el)return;el.textContent=st==="ok"?"✓ Salvo na sua conta":st==="pend"?"Salvando…":st==="off"?"Sem conexão. Está salvo neste aparelho e vai para a conta quando a internet voltar.":"";el.className="syncst "+st}
+async function freshToken(){try{const{data}=await sb.auth.getSession();if(data.session)sess=data.session}catch(e){}return sess&&sess.access_token}
+async function sync(keep){
+  if(!sess||!dirty)return;if(syncing&&!keep){again=true;return}
+  syncing=true;const v=ver,body=JSON.stringify({user_id:sess.user.id,data:S});
+  try{
+    const send=tok=>fetch(SB_URL+"/rest/v1/mauv_workspace?on_conflict=user_id",{method:"POST",keepalive:!!keep&&body.length<60000,
+      headers:{apikey:SB_KEY,Authorization:"Bearer "+tok,"Content-Type":"application/json",Prefer:"resolution=merge-duplicates,return=representation"},body});
+    let r=await send(sess.access_token);
+    if(r.status===401)r=await send(await freshToken());
+    if(!r.ok)throw new Error(r.status);
+    const j=await r.json();if(j&&j[0]){lastRemote=j[0].updated_at;ls(uidK("mauv-remote"),lastRemote)}
+    if(ver===v){dirty=false;ls(uidK("mauv-dirty"),"")}
+    setSync(dirty?"pend":"ok");
+  }catch(e){setSync("off")}
+  finally{syncing=false;if(again||dirty&&ver!==v){again=false;setTimeout(()=>sync(),300)}}
+}
+async function pull(){
+  const get=tok=>fetch(SB_URL+"/rest/v1/mauv_workspace?select=data,updated_at&user_id=eq."+sess.user.id,{headers:{apikey:SB_KEY,Authorization:"Bearer "+tok},cache:"no-store"});
+  let r=await get(sess.access_token);if(r.status===401)r=await get(await freshToken());
+  if(!r.ok)throw new Error(r.status);const j=await r.json();return j[0]||null;
+}
+async function refreshRemote(){
+  if(!sess||dirty||syncing)return;
+  try{const row=await pull();if(dirty)return;
+    if(row&&row.updated_at!==lastRemote){lastRemote=row.updated_at;ls(uidK("mauv-remote"),lastRemote);S=norm(row.data);ls(uidK("mauv-cache"),JSON.stringify(S));fixCur();render()}
+    setSync("ok")}catch(e){setSync("off")}
+}
 function save(kind,o){S[kind][o.id]=o;put(kind+"/"+o.id,o);render()}
 function remove(kind,id,label){const old=S[kind][id];if(!old)return;delete S[kind][id];del(kind+"/"+id);render();if(label)toast(label,()=>save(kind,old))}
 
@@ -281,7 +323,10 @@ function renderNav(){
    <a class="ni${view==="ideias"?" on":""}" href="#ideias"><span class="ico">✎</span><span class="nm">Ideias</span><em>${ni||""}</em></a><div class="h">Projetos</div>`+
    projs().map(p=>`<button class="ni${p.id===cur&&inProj?" on":""}" data-proj="${esc(p.id)}"><span class="dot" style="background:${col(p.cor)}"></span><span class="nm">${esc(p.nome)}</span><em>${stats(p.id).pct}%</em></button>`).join("")+
    `<button class="ni add" data-newproj><span class="ico">+</span><span class="nm">Novo projeto</span></button>`+
-   (local?`<div class="h">Dados</div><button class="ni add" data-export><span class="ico">↓</span><span class="nm">Baixar backup</span></button><label class="ni add" style="cursor:pointer"><span class="ico">↑</span><span class="nm">Restaurar backup</span><input type="file" accept=".json,application/json" data-import hidden></label><div class="note" style="padding:6px 10px 0;margin:0">Seus dados ficam salvos neste navegador. Use o backup para levar para outro aparelho.</div>`:"");
+   `<div class="h">Conta</div><div class="acct"><span class="nm" title="${esc(sess?sess.user.email:"")}">${esc(sess?sess.user.email:"")}</span><span id="sync" class="syncst"></span></div>
+   <button class="ni add" data-export><span class="ico">↓</span><span class="nm">Baixar backup</span></button><label class="ni add" style="cursor:pointer"><span class="ico">↑</span><span class="nm">Restaurar backup</span><input type="file" accept=".json,application/json" data-import hidden></label>
+   <button class="ni add" data-logout><span class="ico">→</span><span class="nm">Sair</span></button>`;
+  setSync(syncState);
 }
 
 /* ---------- linha do tempo do projeto ---------- */
@@ -591,6 +636,7 @@ document.addEventListener("change",e=>{
 document.addEventListener("click",e=>{
   if(ov.contains(e.target))return;
   const g=s=>e.target.closest(s);let el;
+  if(g("[data-logout]"))return logout();
   if(g("[data-export]")){const b=new Blob([JSON.stringify(S,null,1)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="mauv-backup-"+hoje()+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);return}
   if(el=g("[data-proj]"))return openProj(el.dataset.proj);
   if(g("[data-newproj]"))return projForm({id:uid("p"),nome:"",desc:"",cor:PAL[projs().length%PAL.length],inicio:hoje(),prazo:"",status:"ativo",colunas:clone(DEF_COLS),etiquetas:[],ordem:projs().length+1});
@@ -630,22 +676,74 @@ document.addEventListener("drop",e=>{if(!dragId)return;const z=e.target.closest(
     if(c!==t.coluna||o!==t.ordem)save("tarefas",{...t,coluna:c,ordem:o})}
   else{const d=z.dataset.day;if(d!==t.dia)save("tarefas",{...t,dia:d})}});
 
-/* ---------- dados ---------- */
+/* ---------- dados e conta ---------- */
 function status(s){const el=$("#status");el.hidden=!s;el.textContent=s||""}
 function fixCur(){if(!S.projetos[cur])cur=(projs()[0]||{}).id||""}
+async function seed(){try{const r=await fetch("dados-iniciais.json",{cache:"no-store"});if(r.ok)return await r.json()}catch(e){}return{}}
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function showLogin(msg){
+  document.body.classList.add("auth");
+  $("#login").innerHTML=`<form class="lg" id="lgf"><div class="brand" style="padding:0">MAUV<small>Tech &amp; Design · projetos</small></div>
+   <h1 style="font-size:30px;font-weight:300;margin:26px 0 6px" id="lgt">Entrar</h1><p class="note" style="margin:0 0 18px">Use o mesmo e-mail e senha da sua conta MAUV (a mesma da MAUV Academy). Seus projetos ficam salvos na conta e aparecem iguais em qualquer aparelho.</p>
+   <div class="f"><label for="le">E-mail</label><input id="le" type="email" autocomplete="email" required></div>
+   <div class="f"><label for="lp">Senha</label><input id="lp" type="password" autocomplete="current-password" required minlength="6"></div>
+   <div class="note late" id="lerr">${esc(msg||"")}</div>
+   <button class="btn pri" style="width:100%;height:46px" id="lgb">Entrar</button>
+   <button type="button" class="btn ghost" style="width:100%;margin-top:8px;border:0" id="lgs">Ainda não tenho conta. Criar conta</button></form>`;
+  let mode="in";
+  $("#lgs").onclick=()=>{mode=mode==="in"?"up":"in";$("#lgt").textContent=mode==="in"?"Entrar":"Criar conta";$("#lgb").textContent=mode==="in"?"Entrar":"Criar conta";$("#lgs").textContent=mode==="in"?"Ainda não tenho conta. Criar conta":"Já tenho conta. Entrar";$("#lp").autocomplete=mode==="in"?"current-password":"new-password"};
+  $("#lgf").onsubmit=async e=>{e.preventDefault();const em=$("#le").value.trim(),pw=$("#lp").value,b=$("#lgb");b.disabled=true;$("#lerr").textContent="";
+    try{
+      const r=mode==="in"?await sb.auth.signInWithPassword({email:em,password:pw}):await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:location.origin+location.pathname}});
+      if(r.error)throw r.error;
+      if(!r.data.session){$("#lerr").textContent="Conta criada. Abra o e-mail de confirmação que enviamos e depois entre aqui.";b.disabled=false;return}
+      await startSession(r.data.session);
+    }catch(err){const m=String(err&&err.message||"");$("#lerr").textContent=/Invalid login/i.test(m)?"E-mail ou senha incorretos.":/not confirmed/i.test(m)?"Confirme seu e-mail antes de entrar.":/already registered/i.test(m)?"Esse e-mail já tem conta. Entre com sua senha.":"Não foi possível entrar: "+m;b.disabled=false}};
+  setTimeout(()=>{const e=$("#le");if(e)e.focus()},50);
+}
+function chooseData(local,remote){return new Promise(res=>{
+  openDlg(`<h2>Dados deste aparelho</h2><p>Este aparelho tem alterações que ainda não estavam na sua conta. Qual versão você quer manter?</p><p class="note">A outra versão fica guardada: use “Baixar backup” depois, se precisar dela.</p>
+   <div class="acts"><button type="button" class="btn" id="chR">Manter os da conta</button><button type="button" class="btn pri" id="chL">Manter os deste aparelho</button></div>`);
+  $("#chR").onclick=()=>{closeDlg();res("remote")};$("#chL").onclick=()=>{closeDlg();res("local")};
+})}
+async function startSession(s){
+  sess=s;document.body.classList.remove("auth");$("#login").innerHTML="";
+  let cache=null;try{cache=JSON.parse(ls(uidK("mauv-cache"))||"null")}catch(e){}
+  dirty=ls(uidK("mauv-dirty"))==="1";lastRemote=ls(uidK("mauv-remote"))||"";
+  if(cache){S=norm(cache);fixCur();render();setSync(dirty?"pend":"")}else{S=norm({});render();status("Carregando seus dados…")}
+  let row;
+  try{row=await pull()}catch(e){status(cache?"":"Não foi possível conectar à sua conta. Verifique a internet; a página tenta de novo sozinha.");setSync("off");if(!cache)setTimeout(()=>sess&&startSession(sess),8000);return}
+  status("");
+  let legacy=null;if(ls("mauv-pm2-importado")!=="1"){try{legacy=JSON.parse(ls("mauv-pm2")||"null")}catch(e){}if(!legacy||typeof legacy.projetos!=="object")legacy=null}
+  if(!row){S=norm(cache||legacy||await seed());ls("mauv-pm2-importado","1");saveLocal()}
+  else if(cache&&dirty){S=norm(cache);sync()}
+  else{
+    let use="remote";
+    if(legacy&&!cache&&!same(norm(legacy),norm(row.data))&&!same(norm(legacy),norm(await seed())))use=await chooseData(legacy,row.data);
+    ls("mauv-pm2-importado","1");
+    if(use==="local"){ls(uidK("mauv-anterior"),JSON.stringify(row.data));S=norm(legacy);saveLocal()}
+    else{S=norm(row.data);lastRemote=row.updated_at;ls(uidK("mauv-remote"),lastRemote);ls(uidK("mauv-cache"),JSON.stringify(S));dirty=false;ls(uidK("mauv-dirty"),"");setSync("ok")}
+  }
+  fixCur();render();
+}
+async function logout(){
+  if(dirty){await sync();if(dirty&&!window.__sairMesmo){window.__sairMesmo=1;return toast("Ainda há alterações não enviadas. Conecte-se à internet ou clique em Sair de novo para sair mesmo assim.")}}
+  try{await sb.auth.signOut()}catch(e){}
+  ls(uidK("mauv-cache"),"");ls(uidK("mauv-dirty"),"");ls(uidK("mauv-remote"),"");
+  sess=null;S=norm({});dirty=false;window.__sairMesmo=0;showLogin();
+}
+window.addEventListener("online",()=>{dirty?sync():refreshRemote()});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){if(dirty)sync(true)}else refreshRemote()});
+window.addEventListener("pagehide",()=>{if(dirty)sync(true)});
+window.addEventListener("beforeunload",e=>{if(dirty&&sess){sync(true);e.preventDefault();e.returnValue=""}});
+setInterval(()=>{if(!sess)return;dirty?sync():refreshRemote()},30000);
 setView();
 (async()=>{
-  for(let i=0;i<30&&!window.claude;i++)await new Promise(r=>setTimeout(r,100));
-  try{db=window.claude?await window.claude.use("db"):null}catch(e){db=null}
-  if(!db){local=true;let s=null;try{s=JSON.parse(ls("mauv-pm2")||"null")}catch(e){}
-    if(!s||!s.projetos){try{const r=await fetch("dados-iniciais.json",{cache:"no-store"});if(r.ok){s=await r.json();ls("mauv-pm2",JSON.stringify(s))}}catch(e){}}
-    if(s&&s.projetos)S={projetos:{},metas:{},marcos:{},tarefas:{},ideias:{},...s};
-    status(window.claude?"Modo local: o armazenamento do Claude não respondeu, então as alterações ficam salvas só neste navegador.":"");fixCur();return render()}
-  const kinds=["projetos","metas","marcos","tarefas","ideias"],seen=new Set();
-  const timer=setTimeout(()=>status("Ainda carregando seus dados… verifique a conexão. A página atualiza sozinha."),10000);
-  let raf=0;const later=()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;fixCur();render()})};
-  kinds.forEach(k=>db.collection(k).onSnapshot(s=>{S[k]=Object.fromEntries(s.docs.map(d=>[d.id,{...d.data(),id:d.id}]));if(!s.metadata.fromCache)seen.add(k);if(seen.size===kinds.length){clearTimeout(timer);status("")}later()},
-    e=>{clearTimeout(timer);status("Não foi possível carregar os dados ("+(e&&e.code||"erro")+").")}));
+  if(!window.supabase){status("Não foi possível carregar o sistema de login. Verifique a internet e recarregue a página.");return}
+  sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:"mauv-projetos-auth"}});
+  sb.auth.onAuthStateChange((ev,s)=>{if(s)sess=s;if(ev==="SIGNED_OUT"&&sess){sess=null;showLogin()}});
+  const{data}=await sb.auth.getSession();
+  if(data.session)startSession(data.session);else showLogin();
 })();
 }
 </script>
