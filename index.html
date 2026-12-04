@@ -205,7 +205,8 @@ body.auth .app{display:none}
 .lg .f input{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:11px 12px;font-size:16px;width:100%}
 .acct{padding:4px 10px 8px;font-size:13px;display:flex;flex-direction:column;gap:2px}
 .acct .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.syncst{font-size:12px;color:var(--mute)}.syncst.ok{color:#7f9471}.syncst.off{color:var(--late)}
+.syncst{font-size:12px;color:var(--mute)}.okc{color:#7f9471}
+.pw{position:relative}.pw input{padding-right:84px!important}.eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--mute);font-size:13px;height:34px;padding:0 10px;border-radius:8px}.eye:hover{background:var(--soft)}.syncst.ok{color:#7f9471}.syncst.off{color:var(--late)}
 @media (max-width:820px){.acct{flex:none;max-width:230px;justify-content:center}}
 @media (max-width:1100px){.g2{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.week{grid-template-columns:minmax(0,1fr)}.day{min-height:0}}
 @media (max-width:820px){.app{grid-template-columns:minmax(0,1fr)}
@@ -323,7 +324,7 @@ function renderNav(){
    <a class="ni${view==="ideias"?" on":""}" href="#ideias"><span class="ico">✎</span><span class="nm">Ideias</span><em>${ni||""}</em></a><div class="h">Projetos</div>`+
    projs().map(p=>`<button class="ni${p.id===cur&&inProj?" on":""}" data-proj="${esc(p.id)}"><span class="dot" style="background:${col(p.cor)}"></span><span class="nm">${esc(p.nome)}</span><em>${stats(p.id).pct}%</em></button>`).join("")+
    `<button class="ni add" data-newproj><span class="ico">+</span><span class="nm">Novo projeto</span></button>`+
-   `<div class="h">Conta</div><div class="acct"><span class="nm" title="${esc(sess?sess.user.email:"")}">${esc(sess?sess.user.email:"")}</span><span id="sync" class="syncst"></span></div>
+   `<div class="h">Conta</div><div class="acct">${sess&&sess.user.user_metadata&&sess.user.user_metadata.display_name?`<span class="nm">${esc(sess.user.user_metadata.display_name)}</span>`:""}<span class="nm" title="${esc(sess?sess.user.email:"")}" style="color:var(--mute)">${esc(sess?sess.user.email:"")}</span><span id="sync" class="syncst"></span></div>
    <button class="ni add" data-export><span class="ico">↓</span><span class="nm">Baixar backup</span></button><label class="ni add" style="cursor:pointer"><span class="ico">↑</span><span class="nm">Restaurar backup</span><input type="file" accept=".json,application/json" data-import hidden></label>
    <button class="ni add" data-logout><span class="ico">→</span><span class="nm">Sair</span></button>`;
   setSync(syncState);
@@ -681,25 +682,63 @@ function status(s){const el=$("#status");el.hidden=!s;el.textContent=s||""}
 function fixCur(){if(!S.projetos[cur])cur=(projs()[0]||{}).id||""}
 async function seed(){try{const r=await fetch("dados-iniciais.json",{cache:"no-store"});if(r.ok)return await r.json()}catch(e){}return{}}
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-function showLogin(msg){
+function showLogin(msg,mode0,email0){
   document.body.classList.add("auth");
-  $("#login").innerHTML=`<form class="lg" id="lgf"><div class="brand" style="padding:0">MAUV<small>Tech &amp; Design · projetos</small></div>
-   <h1 style="font-size:30px;font-weight:300;margin:26px 0 6px" id="lgt">Entrar</h1><p class="note" style="margin:0 0 18px">Use o mesmo e-mail e senha da sua conta MAUV (a mesma da MAUV Academy). Seus projetos ficam salvos na conta e aparecem iguais em qualquer aparelho.</p>
-   <div class="f"><label for="le">E-mail</label><input id="le" type="email" autocomplete="email" required></div>
-   <div class="f"><label for="lp">Senha</label><input id="lp" type="password" autocomplete="current-password" required minlength="6"></div>
-   <div class="note late" id="lerr">${esc(msg||"")}</div>
-   <button class="btn pri" style="width:100%;height:46px" id="lgb">Entrar</button>
-   <button type="button" class="btn ghost" style="width:100%;margin-top:8px;border:0" id="lgs">Ainda não tenho conta. Criar conta</button></form>`;
-  let mode="in";
-  $("#lgs").onclick=()=>{mode=mode==="in"?"up":"in";$("#lgt").textContent=mode==="in"?"Entrar":"Criar conta";$("#lgb").textContent=mode==="in"?"Entrar":"Criar conta";$("#lgs").textContent=mode==="in"?"Ainda não tenho conta. Criar conta":"Já tenho conta. Entrar";$("#lp").autocomplete=mode==="in"?"current-password":"new-password"};
-  $("#lgf").onsubmit=async e=>{e.preventDefault();const em=$("#le").value.trim(),pw=$("#lp").value,b=$("#lgb");b.disabled=true;$("#lerr").textContent="";
-    try{
-      const r=mode==="in"?await sb.auth.signInWithPassword({email:em,password:pw}):await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:location.origin+location.pathname}});
-      if(r.error)throw r.error;
-      if(!r.data.session){$("#lerr").textContent="Conta criada. Abra o e-mail de confirmação que enviamos e depois entre aqui.";b.disabled=false;return}
-      await startSession(r.data.session);
-    }catch(err){const m=String(err&&err.message||"");$("#lerr").textContent=/Invalid login/i.test(m)?"E-mail ou senha incorretos.":/not confirmed/i.test(m)?"Confirme seu e-mail antes de entrar.":/already registered/i.test(m)?"Esse e-mail já tem conta. Entre com sua senha.":"Não foi possível entrar: "+m;b.disabled=false}};
-  setTimeout(()=>{const e=$("#le");if(e)e.focus()},50);
+  let mode=mode0||"in";
+  const pwHint="Mínimo de 8 caracteres, com letras e números.";
+  const draw=()=>{
+    const up=mode==="up";
+    $("#login").innerHTML=`<form class="lg" id="lgf" novalidate><div class="brand" style="padding:0">MAUV<small>Tech &amp; Design · projetos</small></div>
+     <h1 style="font-size:30px;font-weight:300;margin:26px 0 6px">${up?"Criar conta":"Entrar"}</h1>
+     <p class="note" style="margin:0 0 18px">${up?"Seus projetos ficam salvos na conta e aparecem iguais em qualquer aparelho.":"Use o mesmo e-mail e senha da sua conta MAUV (a mesma da MAUV Academy)."}</p>
+     ${up?`<div class="f"><label for="ln">Nome</label><input id="ln" autocomplete="name" required></div>`:""}
+     <div class="f"><label for="le">E-mail</label><input id="le" type="email" autocomplete="email" required value="${esc(email0||"")}"></div>
+     <div class="f"><label for="lp">Senha</label><div class="pw"><input id="lp" type="password" autocomplete="${up?"new-password":"current-password"}" required><button type="button" class="eye" data-eye="lp" aria-label="Mostrar senha">Mostrar</button></div>${up?`<span class="note" id="lph" style="margin:2px 0 0">${pwHint}</span>`:""}</div>
+     ${up?`<div class="f"><label for="lp2">Confirmar senha</label><div class="pw"><input id="lp2" type="password" autocomplete="new-password" required><button type="button" class="eye" data-eye="lp2" aria-label="Mostrar senha">Mostrar</button></div><span class="note" id="lp2h" style="margin:2px 0 0"></span></div>`:""}
+     <div class="note late" id="lerr" role="alert">${esc(msg||"")}</div>
+     <button class="btn pri" style="width:100%;height:46px" id="lgb">${up?"Criar conta":"Entrar"}</button>
+     <button type="button" class="btn ghost" style="width:100%;margin-top:8px;border:0" id="lgs">${up?"Já tenho conta. Entrar":"Ainda não tenho conta. Criar conta"}</button></form>`;
+    msg="";
+    $("#lgs").onclick=()=>{email0=$("#le").value.trim();mode=up?"in":"up";draw()};
+    $("#login").querySelectorAll("[data-eye]").forEach(b=>b.onclick=()=>{const i=$("#"+b.dataset.eye),show=i.type==="password";i.type=show?"text":"password";b.textContent=show?"Ocultar":"Mostrar";b.setAttribute("aria-label",show?"Ocultar senha":"Mostrar senha")});
+    const pwOk=v=>v.length>=8&&/[A-Za-zÀ-ÿ]/.test(v)&&/\d/.test(v);
+    if(up){const chk=()=>{const a=$("#lp").value,b=$("#lp2").value;$("#lph").className="note "+(a?(pwOk(a)?"okc":"late"):"");$("#lph").textContent=a&&pwOk(a)?"✓ Senha forte o suficiente.":pwHint;
+      $("#lp2h").className="note "+(b?(a===b?"okc":"late"):"");$("#lp2h").textContent=b?(a===b?"✓ As senhas conferem.":"As senhas não conferem."):""};$("#lp").oninput=chk;$("#lp2").oninput=chk}
+    $("#lgf").onsubmit=async e=>{e.preventDefault();const em=$("#le").value.trim(),pw=$("#lp").value,b=$("#lgb"),err=t=>{$("#lerr").textContent=t;b.disabled=false};
+      $("#lerr").textContent="";
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return err("Digite um e-mail válido.");
+      if(up){const nm=$("#ln").value.trim();if(nm.length<2)return err("Digite seu nome.");if(!pwOk(pw))return err("A senha precisa ter pelo menos 8 caracteres, com letras e números.");if(pw!==$("#lp2").value)return err("As senhas não conferem.")}
+      else if(!pw)return err("Digite sua senha.");
+      b.disabled=true;
+      try{
+        if(!up){const r=await sb.auth.signInWithPassword({email:em,password:pw});if(r.error)throw r.error;return await startSession(r.data.session)}
+        const r=await sb.auth.signUp({email:em,password:pw,options:{data:{display_name:$("#ln").value.trim()},emailRedirectTo:location.origin+location.pathname}});
+        if(r.error)throw r.error;
+        const u=r.data.user;
+        if(u&&Array.isArray(u.identities)&&u.identities.length===0){mode="in";email0=em;msg="Esse e-mail já tem uma conta MAUV. Entre com a sua senha.";return draw()}
+        if(r.data.session)return await startSession(r.data.session);
+        confirmPanel(em);
+      }catch(x){const m=String(x&&x.message||"");
+        if(/Invalid login/i.test(m))return err("E-mail ou senha incorretos.");
+        if(/not confirmed/i.test(m))return confirmPanel(em,true);
+        if(/already registered/i.test(m)){mode="in";email0=em;msg="Esse e-mail já tem uma conta MAUV. Entre com a sua senha.";return draw()}
+        if(/rate limit|security purposes/i.test(m))return err("Muitas tentativas seguidas. Espere alguns minutos e tente de novo.");
+        if(/fetch|network/i.test(m))return err("Sem conexão. Verifique a internet e tente de novo.");
+        err("Não foi possível continuar: "+m)}};
+    setTimeout(()=>{const f=$(up?"#ln":(email0?"#lp":"#le"));if(f)f.focus()},50);
+  };
+  const confirmPanel=(em,fromLogin)=>{
+    $("#login").innerHTML=`<div class="lg"><div class="brand" style="padding:0">MAUV<small>Tech &amp; Design · projetos</small></div>
+     <h1 style="font-size:28px;font-weight:300;margin:26px 0 10px">Confirme seu e-mail</h1>
+     <p>${fromLogin?"Sua conta ainda não foi confirmada.":"Conta criada."} Enviamos um link de confirmação para <b>${esc(em)}</b>. Abra o e-mail, clique no link e depois volte aqui para entrar.</p>
+     <p class="note">Pode levar alguns minutos. Se não aparecer, olhe as pastas Spam e Promoções.</p>
+     <div class="note" id="rsm" role="status"></div>
+     <button class="btn" style="width:100%" id="rsb">Reenviar e-mail</button>
+     <button class="btn pri" style="width:100%;margin-top:8px" id="rsl">Já confirmei. Entrar</button></div>`;
+    $("#rsb").onclick=async()=>{const b=$("#rsb");b.disabled=true;try{const r=await sb.auth.resend({type:"signup",email:em,options:{emailRedirectTo:location.origin+location.pathname}});if(r.error)throw r.error;$("#rsm").textContent="E-mail reenviado."}catch(x){$("#rsm").textContent=/rate|security/i.test(String(x&&x.message))?"Aguarde um minuto antes de pedir outro e-mail.":"Não foi possível reenviar agora."}setTimeout(()=>b.disabled=false,30000)};
+    $("#rsl").onclick=()=>{mode="in";email0=em;draw()};
+  };
+  draw();
 }
 function chooseData(local,remote){return new Promise(res=>{
   openDlg(`<h2>Dados deste aparelho</h2><p>Este aparelho tem alterações que ainda não estavam na sua conta. Qual versão você quer manter?</p><p class="note">A outra versão fica guardada: use “Baixar backup” depois, se precisar dela.</p>
