@@ -286,6 +286,8 @@ const colsOf=p=>p&&p.colunas&&p.colunas.length?p.colunas:DEF_COLS;
 const doneOf=p=>{const c=colsOf(p);return(c.find(x=>x.feito)||c[c.length-1]).id};
 const isDone=t=>t.coluna===doneOf(S.projetos[t.projeto]);
 const tasksOf=pid=>Object.values(S.tarefas).filter(t=>t.projeto===pid);
+const PRK={alta:0,media:1,baixa:2};
+const taskOrder=(a,b)=>(a.dia||"9999").localeCompare(b.dia||"9999")||(PRK[a.prioridade]??3)-(PRK[b.prioridade]??3)||String(a.titulo).localeCompare(String(b.titulo),"pt-BR");
 const byD=k=>(a,b)=>(a[k]||"9").localeCompare(b[k]||"9");
 const metasOf=pid=>Object.values(S.metas).filter(m=>m.projeto===pid).sort(byD("prazo"));
 const marcosOf=pid=>Object.values(S.marcos).filter(m=>m.projeto===pid).sort(byD("data"));
@@ -433,8 +435,8 @@ function vGeral(){
       `<div class="gax"><span>${fmtS(s0)}</span><span>${fmtS(addD(s0,Math.round(span/2)))}</span><span>${fmtS(e0)}</span></div></div><div class="legend" style="margin-top:10px"><span><i style="width:18px;height:8px;border-radius:4px;background:var(--rose)"></i>Concluído</span><span><i style="width:18px;height:8px;border-radius:4px;background:var(--rose);opacity:.35"></i>Duração</span><span><i class="lg-d" style="background:var(--ink)"></i>Marco</span><span><i style="width:1px;height:12px;background:var(--late)"></i>Hoje</span></div></div>`;
   }
   const upM=Object.values(S.marcos).filter(m=>!m.feito&&okD(m.data)&&S.projetos[m.projeto]).sort(byD("data")).slice(0,8);
-  const todayT=all.filter(t=>t.dia===td).sort((a,b)=>isDone(a)-isDone(b));
-  const lateT=all.filter(t=>okD(t.dia)&&t.dia<td&&!isDone(t)).sort(byD("dia"));
+  const todayT=all.filter(t=>t.dia===td).sort((a,b)=>isDone(a)-isDone(b)||taskOrder(a,b));
+  const lateT=all.filter(t=>okD(t.dia)&&t.dia<td&&!isDone(t)).sort(taskOrder);
   return `<div class="ph"><div><h1>Visão geral</h1><p>O andamento de todos os projetos em um lugar.</p></div><button class="btn pri" data-newproj>+ Novo projeto</button></div>
   <div class="stats"><div class="stat"><b>${ativos}</b><span>${ativos===1?"projeto ativo":"projetos ativos"}</span></div><div class="stat"><b>${open}</b><span>tarefas em aberto</span></div>
   <div class="stat"><b class="${late?"late":""}">${late}</b><span>tarefas atrasadas</span></div><div class="stat"><b>${ms30}</b><span>marcos nos próximos 30 dias</span></div></div>
@@ -464,9 +466,9 @@ function projHead(p){
 /* ---------- resumo do projeto ---------- */
 function vResumo(p){
   const td=hoje(),all=tasksOf(p.id),ts=all.filter(match),s=stats(p.id),cs=colsOf(p);
-  const today=ts.filter(t=>t.dia===td).sort((a,b)=>isDone(a)-isDone(b));
-  const late=ts.filter(t=>okD(t.dia)&&t.dia<td&&!isDone(t)).sort(byD("dia"));
-  const next=ts.filter(t=>okD(t.dia)&&t.dia>td&&t.dia<=addD(td,7)&&!isDone(t)).sort(byD("dia"));
+  const today=ts.filter(t=>t.dia===td).sort((a,b)=>isDone(a)-isDone(b)||taskOrder(a,b));
+  const late=ts.filter(t=>okD(t.dia)&&t.dia<td&&!isDone(t)).sort(taskOrder);
+  const next=ts.filter(t=>okD(t.dia)&&t.dia>td&&t.dia<=addD(td,7)&&!isDone(t)).sort(taskOrder);
   const doing=all.filter(t=>t.coluna===(cs[1]||{}).id&&!isDone(t)).length;
   const nm=metasOf(p.id).find(m=>!metaDone(m));
   const fs=(p.etiquetas||[]).map(f=>{const x=all.filter(t=>t.fase===f.id),d=x.filter(isDone).length;return{f,n:x.length,p:x.length?Math.round(d/x.length*100):0}});
@@ -485,12 +487,12 @@ function vResumo(p){
 /* ---------- quadro ---------- */
 function vQuadro(p){
   const ts=tasksOf(p.id).filter(match);
-  return `<div class="board">`+colsOf(p).map(c=>{const l=ts.filter(t=>t.coluna===c.id).sort((a,b)=>(a.ordem||0)-(b.ordem||0));
+  return `<div class="board">`+colsOf(p).map(c=>{const l=ts.filter(t=>t.coluna===c.id).sort(taskOrder);
     return `<div class="col" data-col="${esc(c.id)}"><div class="colh"><h3>${esc(c.nome)}</h3><span class="n">${l.length}</span></div><div class="cards">${l.map(t=>card(t)).join("")}</div><form class="qa" data-qa="${esc(c.id)}"><input placeholder="+ Adicionar tarefa" aria-label="Adicionar tarefa em ${esc(c.nome)}"></form></div>`}).join("")+`</div>`;
 }
 
 /* ---------- calendário ---------- */
-function dayItems(pid,ds){return{mc:marcosOf(pid).filter(m=>m.data===ds),mt:metasOf(pid).filter(m=>m.prazo===ds),tk:tasksOf(pid).filter(t=>t.dia===ds&&match(t)).sort((a,b)=>isDone(a)-isDone(b))}}
+function dayItems(pid,ds){return{mc:marcosOf(pid).filter(m=>m.data===ds),mt:metasOf(pid).filter(m=>m.prazo===ds),tk:tasksOf(pid).filter(t=>t.dia===ds&&match(t)).sort((a,b)=>isDone(a)-isDone(b)||taskOrder(a,b))}}
 function vCal(p){
   const td=hoje();
   if(!calRef)calRef=calMode==="mes"?td.slice(0,8)+"01":monday(td);
@@ -512,7 +514,7 @@ function vCal(p){
     h+=`<div class="day${ds===td?" hoje":""}" data-day="${ds}"><div class="dayh"><span>${SEM[d.getDay()]}${ds===td?" · hoje":""}</span><b>${d.getDate()}</b></div>
      ${it.mc.map(m=>`<div class="ev mc" data-marco="${esc(m.id)}">◆ ${esc(m.titulo)}</div>`).join("")}${it.mt.map(m=>`<div class="ev mt" data-meta="${esc(m.id)}">Meta: ${esc(m.titulo)}</div>`).join("")}
      <div class="cards">${it.tk.map(t=>card(t,{status:true,noDay:true})).join("")}</div><form class="qa" data-qd="${ds}"><input placeholder="+ Tarefa" aria-label="Adicionar tarefa em ${fmt(ds)}"></form></div>`;}
-  const sem=tasksOf(p.id).filter(t=>!okD(t.dia)&&!isDone(t)&&match(t));
+  const sem=tasksOf(p.id).filter(t=>!okD(t.dia)&&!isDone(t)&&match(t)).sort(taskOrder);
   return h+`</div><div class="tray" data-day=""><div class="colh"><h3>Sem data · arraste para um dia</h3><span class="n">${sem.length}</span></div><div class="cards">${sem.map(t=>card(t,{status:true})).join("")||`<div class="empty">Tudo tem data.</div>`}</div></div>`;
 }
 
@@ -520,7 +522,7 @@ function vCal(p){
 function vMetas(p){
   const td=hoje();
   return `<div class="g2"><div><div class="calh"><h2>Metas</h2><button class="btn pri" data-newmeta>+ Meta</button></div><div class="list" style="gap:14px">`+
-  (metasOf(p.id).map(m=>{const ok=metaDone(m),pct=metaPct(m),ts=metaTasks(m).sort((a,b)=>isDone(a)-isDone(b)),d=okD(m.prazo)?diff(td,m.prazo):null;
+  (metasOf(p.id).map(m=>{const ok=metaDone(m),pct=metaPct(m),ts=metaTasks(m).sort((a,b)=>isDone(a)-isDone(b)||taskOrder(a,b)),d=okD(m.prazo)?diff(td,m.prazo):null;
     const w=ok?"Concluída":d==null?"Sem prazo":d>1?`Faltam ${d} dias`:d===1?"Vence amanhã":d===0?"Vence hoje":`Atrasada há ${-d} ${-d===1?"dia":"dias"}`;
     return `<article class="goal"><div class="gtop"><h3>${esc(m.titulo)}</h3><span class="big">${pct}%</span></div>${m.desc?`<div style="font-size:14px;color:var(--mute)">${esc(m.desc)}</div>`:""}
      <div class="prog"><i style="width:${pct}%"></i></div><div style="font-size:13px;display:flex;justify-content:space-between;gap:8px"><span class="${!ok&&d!=null&&d<0?"late":""}">${w}</span><span style="color:var(--mute)">${fmt(m.prazo)}</span></div>
